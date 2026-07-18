@@ -6,6 +6,10 @@ if (!isset($_SESSION['active_bank'])) {
     redirect('dashboard.php');
 }
 $active_bank = $_SESSION['active_bank'];
+// Strict whitelist check
+if (!in_array($active_bank, ['bca', 'bsi', 'maybank', 'cimb'])) {
+    redirect('dashboard.php');
+}
 
 $bank_names = [
     'bca' => 'BCA',

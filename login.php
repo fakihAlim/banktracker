@@ -8,6 +8,7 @@ if (isLoggedIn()) {
 $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    validateCsrfToken();
     $username = $_POST['username'] ?? '';
     $password = $_POST['password'] ?? '';
 
@@ -17,6 +18,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $user = $stmt->fetch();
 
         if ($user && password_verify($password, $user['password'])) {
+            // Prevent Session Fixation by regenerating session ID on successful login
+            session_regenerate_id(true);
+
             $_SESSION['user_id'] = $user['id'];
             $_SESSION['username'] = $user['username'];
             $_SESSION['role'] = $user['role'] ?? 'admin';
@@ -62,6 +66,7 @@ if (isset($_GET['msg']) && $_GET['msg'] === 'timeout') {
                 <div class="alert alert-warning py-2 small"><?php echo e($timeout_msg); ?></div>
             <?php endif; ?>
             <form method="POST">
+                <?php echo csrfField(); ?>
                 <div class="mb-3">
                     <label class="form-label">Username</label>
                     <input type="text" name="username" class="form-control" required autofocus>

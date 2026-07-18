@@ -7,6 +7,10 @@ if (!isset($_SESSION['active_bank'])) {
     redirect('dashboard.php');
 }
 $active_bank = $_SESSION['active_bank'];
+// Strict whitelist check
+if (!in_array($active_bank, ['bca', 'bsi', 'maybank', 'cimb'])) {
+    redirect('dashboard.php');
+}
 
 $message = '';
 $status = '';
@@ -15,9 +19,15 @@ $status = '';
 function transactionExists($pdo, $active_bank, $uid, $tx) {
     $truncated_keterangan = substr(trim($tx['keterangan']), 0, 100);
     
-    // Check constraint unique_tx_refined: (tanggal, keterangan(100), nominal, tipe)
-    $stmt1 = $pdo->prepare("SELECT id FROM mutasi_$active_bank WHERE tanggal = ? AND LEFT(keterangan, 100) = ? AND nominal = ? AND tipe = ? LIMIT 1");
-    $stmt1->execute([$tx['tanggal'], $truncated_keterangan, $tx['nominal'], $tx['tipe']]);
+    // Strict Whitelisting of bank table suffix to prevent SQL Injection
+    $allowed_banks = ['bca', 'bsi', 'maybank', 'cimb'];
+    if (!in_array($active_bank, $allowed_banks)) {
+        return false;
+    }
+
+    // Check constraint unique_tx_refined: (user_id, tanggal, keterangan(100), nominal, tipe)
+    $stmt1 = $pdo->prepare("SELECT id FROM mutasi_$active_bank WHERE user_id = ? AND tanggal = ? AND LEFT(keterangan, 100) = ? AND nominal = ? AND tipe = ? LIMIT 1");
+    $stmt1->execute([$uid, $tx['tanggal'], $truncated_keterangan, $tx['nominal'], $tx['tipe']]);
     if ($stmt1->fetch() !== false) {
         return true;
     }
@@ -34,6 +44,7 @@ function transactionExists($pdo, $active_bank, $uid, $tx) {
 
 // Handle Cancel Import
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_import'])) {
+    validateCsrfToken();
     unset($_SESSION['pending_import']);
     header("Location: upload.php");
     exit;
@@ -41,6 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_import'])) {
 
 // Handle Confirm Import
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['confirm_import'])) {
+    validateCsrfToken();
     if (isset($_SESSION['pending_import']) && $_SESSION['pending_import']['bank'] === $active_bank) {
         try {
             $transactions = $_SESSION['pending_import']['transactions'];
@@ -78,6 +90,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['confirm_import'])) {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['statement'])) {
+    validateCsrfToken();
     $file = $_FILES['statement'];
     $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
     
@@ -520,7 +533,7 @@ $sidebar_active = ($active_bank === 'maybank') ? 'rgba(0,0,0,0.2)' : 'rgba(255,2
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Upload - <?php echo $bank_name; ?></title>
+    <title>Upload - <?php echo e($bank_name); ?></title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
@@ -543,7 +556,7 @@ $sidebar_active = ($active_bank === 'maybank') ? 'rgba(0,0,0,0.2)' : 'rgba(255,2
 <div class="sidebar d-flex flex-column p-3">
     <h4 class="text-center py-4 fw-bold"><i class="fa-solid fa-building-columns me-2"></i>Bank Tracker</h4>
     <div class="text-center mb-4 pb-2 border-bottom" style="border-color: <?php echo $sidebar_hover; ?> !important; opacity: 0.9;">
-        <strong><?php echo $bank_name; ?></strong>
+        <strong><?php echo e($bank_name); ?></strong>
     </div>
     <nav class="nav flex-column">
         <a class="nav-link" href="dashboard.php"><i class="fa-solid fa-arrow-left me-2"></i> Ganti Bank</a>
@@ -574,8 +587,8 @@ $sidebar_active = ($active_bank === 'maybank') ? 'rgba(0,0,0,0.2)' : 'rgba(255,2
         </div>
 
         <?php if ($message): ?>
-            <div class="alert alert-<?php echo $status; ?> alert-dismissible fade show" role="alert">
-                <?php echo $message; ?>
+            <div class="alert alert-<?php echo e($status); ?> alert-dismissible fade show" role="alert">
+                <?php echo e($message); ?>
                 <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
             </div>
         <?php endif; ?>
@@ -656,11 +669,13 @@ $sidebar_active = ($active_bank === 'maybank') ? 'rgba(0,0,0,0.2)' : 'rgba(255,2
 
                 <div class="mt-2 d-flex justify-content-end gap-2">
                     <form method="POST" class="m-0">
+                        <?php echo csrfField(); ?>
                         <button type="submit" name="cancel_import" class="btn btn-outline-secondary px-4 py-2 fw-semibold">
                             <i class="fa-solid fa-times me-2"></i>Batal & Upload Ulang
                         </button>
                     </form>
                     <form method="POST" class="m-0">
+                        <?php echo csrfField(); ?>
                         <button type="submit" name="confirm_import" class="btn btn-theme px-5 py-2 fw-semibold" <?php echo $new_count === 0 ? 'disabled' : ''; ?>>
                             <i class="fa-solid fa-check me-2"></i>Konfirmasi Import
                         </button>
@@ -671,6 +686,7 @@ $sidebar_active = ($active_bank === 'maybank') ? 'rgba(0,0,0,0.2)' : 'rgba(255,2
             <!-- UPLOAD FORM VIEW -->
             <div class="card upload-card p-4 mx-auto">
                 <form method="POST" enctype="multipart/form-data">
+                    <?php echo csrfField(); ?>
                     <div class="mb-4 text-center">
                         <i class="fa-solid fa-file-invoice fa-4x text-theme mb-3"></i>
                         <h5>Pilih File PDF atau CSV</h5>

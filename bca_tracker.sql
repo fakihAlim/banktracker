@@ -42,7 +42,7 @@ CREATE TABLE IF NOT EXISTS `mutasi_bca` (
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `user_id` int DEFAULT '1',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `unique_tx_refined` (`tanggal`,`keterangan`(100),`nominal`,`tipe`),
+  UNIQUE KEY `unique_tx_refined` (`user_id`,`tanggal`,`keterangan`(100),`nominal`,`tipe`),
   UNIQUE KEY `unique_tx` (`user_id`,`tanggal`,`keterangan`(100),`nominal`,`tipe`,`saldo_akhir`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -57,7 +57,7 @@ CREATE TABLE IF NOT EXISTS `mutasi_bsi` (
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `user_id` int DEFAULT '1',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `unique_tx_refined` (`tanggal`,`keterangan`(100),`nominal`,`tipe`),
+  UNIQUE KEY `unique_tx_refined` (`user_id`,`tanggal`,`keterangan`(100),`nominal`,`tipe`),
   UNIQUE KEY `unique_tx` (`user_id`,`tanggal`,`keterangan`(100),`nominal`,`tipe`,`saldo_akhir`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -72,7 +72,7 @@ CREATE TABLE IF NOT EXISTS `mutasi_maybank` (
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `user_id` int DEFAULT '1',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `unique_tx_refined` (`tanggal`,`keterangan`(100),`nominal`,`tipe`),
+  UNIQUE KEY `unique_tx_refined` (`user_id`,`tanggal`,`keterangan`(100),`nominal`,`tipe`),
   UNIQUE KEY `unique_tx` (`user_id`,`tanggal`,`keterangan`(100),`nominal`,`tipe`,`saldo_akhir`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -87,6 +87,6 @@ CREATE TABLE IF NOT EXISTS `mutasi_cimb` (
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `user_id` int DEFAULT '1',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `unique_tx_refined` (`tanggal`,`keterangan`(100),`nominal`,`tipe`),
+  UNIQUE KEY `unique_tx_refined` (`user_id`,`tanggal`,`keterangan`(100),`nominal`,`tipe`),
   UNIQUE KEY `unique_tx` (`user_id`,`tanggal`,`keterangan`(100),`nominal`,`tipe`,`saldo_akhir`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

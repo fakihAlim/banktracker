@@ -6,6 +6,10 @@ if (!isset($_SESSION['active_bank'])) {
     redirect('dashboard.php');
 }
 $active_bank = $_SESSION['active_bank'];
+// Strict whitelist check
+if (!in_array($active_bank, ['bca', 'bsi', 'maybank', 'cimb'])) {
+    redirect('dashboard.php');
+}
 
 $message = '';
 $error_message = '';
@@ -17,6 +21,7 @@ if (isset($_SESSION['import_success_msg'])) {
 
 // Handle Settings Update
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    validateCsrfToken();
     if (isset($_POST['update_initial'])) {
         $bal_raw = $_POST['initial_balance'];
         // Remove spaces and currency symbols if any
@@ -330,6 +335,7 @@ $sidebar_active = ($active_bank === 'maybank') ? 'rgba(0,0,0,0.2)' : 'rgba(255,2
                     <i class="fa-solid fa-plus me-1"></i> Tambah Transaksi
                 </button>
                 <form method="POST" onsubmit="return confirm('Hapus semua data mutasi?')">
+                    <?php echo csrfField(); ?>
                     <button type="submit" name="reset_data" class="btn btn-outline-danger btn-sm">
                         <i class="fa-solid fa-trash-can me-1"></i> Kosongkan Data
                     </button>
@@ -354,6 +360,7 @@ $sidebar_active = ($active_bank === 'maybank') ? 'rgba(0,0,0,0.2)' : 'rgba(255,2
         <div class="collapse mb-4" id="settingsCollapse">
             <div class="card card-body shadow-sm border-0">
                 <form method="POST" class="row g-3 align-items-end">
+                    <?php echo csrfField(); ?>
                     <div class="col-md-4">
                         <label class="form-label small fw-bold">Tanggal Saldo Awal</label>
                         <input type="date" name="initial_date" class="form-control" value="<?php echo e($initial_date); ?>" required>
@@ -496,6 +503,7 @@ $sidebar_active = ($active_bank === 'maybank') ? 'rgba(0,0,0,0.2)' : 'rgba(255,2
             </div>
             <div class="card-body">
                 <form id="bulkDeleteForm" method="POST">
+                    <?php echo csrfField(); ?>
                 <div class="table-responsive">
                     <table id="mutasiTable" class="table table-hover align-middle">
                         <thead class="table-light">
@@ -515,14 +523,14 @@ $sidebar_active = ($active_bank === 'maybank') ? 'rgba(0,0,0,0.2)' : 'rgba(255,2
                             <?php foreach ($mutasi as $row): ?>
                             <tr>
                                 <td class="text-center">
-                                    <input type="checkbox" class="form-check-input row-checkbox" name="selected_ids[]" value="<?php echo $row['id']; ?>" 
-                                           data-tanggal="<?php echo $row['tanggal']; ?>" 
+                                    <input type="checkbox" class="form-check-input row-checkbox" name="selected_ids[]" value="<?php echo e($row['id']); ?>"
+                                           data-tanggal="<?php echo e($row['tanggal']); ?>"
                                            data-keterangan="<?php echo e($row['keterangan']); ?>" 
-                                           data-tipe="<?php echo $row['tipe']; ?>" 
-                                           data-nominal="<?php echo $row['nominal']; ?>">
+                                           data-tipe="<?php echo e($row['tipe']); ?>"
+                                           data-nominal="<?php echo e($row['nominal']); ?>">
                                 </td>
-                                <td data-order="<?php echo $row['tanggal']; ?>">
-                                    <?php echo date('d/m/Y', strtotime($row['tanggal'])); ?>
+                                <td data-order="<?php echo e($row['tanggal']); ?>">
+                                    <?php echo e(date('d/m/Y', strtotime($row['tanggal']))); ?>
                                 </td>
                                 <td><small class="text-muted"><?php echo e($row['keterangan']); ?></small></td>
                                 <td>
@@ -559,6 +567,7 @@ $sidebar_active = ($active_bank === 'maybank') ? 'rgba(0,0,0,0.2)' : 'rgba(255,2
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <form method="POST">
+                <?php echo csrfField(); ?>
                 <div class="modal-body">
                     <input type="hidden" name="transaction_id" id="form_id">
                     <div class="mb-3">
@@ -597,6 +606,7 @@ $sidebar_active = ($active_bank === 'maybank') ? 'rgba(0,0,0,0.2)' : 'rgba(255,2
     <div class="modal-dialog">
         <div class="modal-content border-0 shadow">
             <form method="POST" id="bulkEditForm">
+                <?php echo csrfField(); ?>
                 <div class="modal-header bg-light">
                     <h5 class="modal-title fw-bold">Bulk Edit Transaksi</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
