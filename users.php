@@ -11,6 +11,7 @@ $id = $_GET['id'] ?? null;
 
 // Handle Delete
 if ($action === 'delete' && $id) {
+    validateCsrfGetToken();
     if ($id == $_SESSION['user_id']) {
         $message = "Anda tidak dapat menghapus akun Anda sendiri!";
         $status = 'danger';
@@ -26,8 +27,13 @@ if ($action === 'delete' && $id) {
 
 // Handle Form Submission (Add / Edit)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    validateCsrfToken();
     $username = $_POST['username'] ?? '';
     $role = $_POST['role'] ?? 'user';
+    // Strict Whitelist validation for user roles
+    if (!in_array($role, ['admin', 'user'])) {
+        $role = 'user';
+    }
     $password = $_POST['password'] ?? '';
     $user_id = $_POST['user_id'] ?? null;
 
@@ -187,7 +193,7 @@ if ($action === 'edit' && $id) {
 
                                         <a href="users.php?action=edit&id=<?php echo $u['id']; ?>" class="btn btn-sm btn-outline-primary me-1"><i class="fa-solid fa-pen-to-square"></i> Edit</a>
                                         <?php if ($u['id'] != $_SESSION['user_id']): ?>
-                                        <a href="users.php?action=delete&id=<?php echo $u['id']; ?>" class="btn btn-sm btn-outline-danger" onclick="return confirm('Apakah Anda yakin ingin menghapus user ini?')"><i class="fa-solid fa-trash"></i> Hapus</a>
+                                        <a href="users.php?action=delete&id=<?php echo $u['id']; ?>&csrf_token=<?php echo urlencode(getCsrfToken()); ?>" class="btn btn-sm btn-outline-danger" onclick="return confirm('Apakah Anda yakin ingin menghapus user ini?')"><i class="fa-solid fa-trash"></i> Hapus</a>
                                         <?php endif; ?>
                                     </td>
                                 </tr>
@@ -205,6 +211,7 @@ if ($action === 'edit' && $id) {
                 </div>
                 <div class="card-body p-4">
                     <form method="POST" action="users.php?action=<?php echo $action; ?>">
+                        <?php echo csrfField(); ?>
                         <?php if ($action === 'edit'): ?>
                             <input type="hidden" name="user_id" value="<?php echo $edit_user['id']; ?>">
                         <?php endif; ?>

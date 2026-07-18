@@ -21,16 +21,14 @@ $banks = [
     'cimb' => ['name' => 'CIMB Niaga', 'color' => '#7b1113']
 ];
 
-foreach ($banks as $key => $info) {
-    // get initial balance
-    $stmt = $pdo->prepare("SELECT setting_value FROM settings WHERE user_id = ? AND setting_key = ?");
-    $stmt->execute([$uid, $key . '_initial_balance']);
-    $initial = (float)($stmt->fetchColumn() ?: 0);
+// Optimize: Batch fetch all settings for the user in a single query instead of executing individual queries in a loop.
+$stmt = $pdo->prepare("SELECT setting_key, setting_value FROM settings WHERE user_id = ?");
+$stmt->execute([$uid]);
+$user_settings = $stmt->fetchAll(PDO::FETCH_KEY_PAIR);
 
-    // get initial date
-    $stmt = $pdo->prepare("SELECT setting_value FROM settings WHERE user_id = ? AND setting_key = ?");
-    $stmt->execute([$uid, $key . '_initial_date']);
-    $initial_date = $stmt->fetchColumn() ?: '2000-01-01';
+foreach ($banks as $key => $info) {
+    $initial = (float)($user_settings[$key . '_initial_balance'] ?? 0);
+    $initial_date = $user_settings[$key . '_initial_date'] ?? '2000-01-01';
 
     // get mutasi sum (only transactions on or after the initial date)
     $stmt = $pdo->prepare("SELECT SUM(CASE WHEN tipe='CR' THEN nominal ELSE 0 END) - SUM(CASE WHEN tipe='DB' THEN nominal ELSE 0 END) FROM mutasi_$key WHERE user_id = ? AND tanggal >= ?");

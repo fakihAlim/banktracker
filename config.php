@@ -23,7 +23,16 @@ try {
 // Set session timeout (15 minutes = 900 seconds)
 $timeout_duration = 900;
 ini_set('session.gc_maxlifetime', $timeout_duration);
-session_set_cookie_params($timeout_duration);
+
+// Secure Session Cookie Settings
+session_set_cookie_params([
+    'lifetime' => $timeout_duration,
+    'path' => '/',
+    'domain' => '',
+    'secure' => isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on',
+    'httponly' => true,
+    'samesite' => 'Lax'
+]);
 
 session_start();
 
@@ -38,8 +47,51 @@ if (isLoggedIn()) {
     $_SESSION['last_activity'] = time();
 }
 
+// Generate CSRF Token if not set
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+
 function isLoggedIn() {
     return isset($_SESSION['user_id']);
+}
+
+/**
+ * Get current CSRF token
+ */
+function getCsrfToken() {
+    return $_SESSION['csrf_token'] ?? '';
+}
+
+/**
+ * Output CSRF hidden input field
+ */
+function csrfField() {
+    return '<input type="hidden" name="csrf_token" value="' . e(getCsrfToken()) . '">';
+}
+
+/**
+ * Validate CSRF token from POST request
+ */
+function validateCsrfToken() {
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $token = $_POST['csrf_token'] ?? '';
+        if (empty($token) || !hash_equals(getCsrfToken(), $token)) {
+            http_response_code(403);
+            die("Error: Request validation failed (CSRF token invalid).");
+        }
+    }
+}
+
+/**
+ * Validate CSRF token from GET query string
+ */
+function validateCsrfGetToken() {
+    $token = $_GET['csrf_token'] ?? '';
+    if (empty($token) || !hash_equals(getCsrfToken(), $token)) {
+        http_response_code(403);
+        die("Error: Request validation failed (CSRF token invalid).");
+    }
 }
 
 function redirect($url) {
@@ -52,6 +104,15 @@ function redirect($url) {
 function checkAuth() {
     if (!isLoggedIn()) {
         redirect('login.php');
+    }
+
+    // Whitelist active_bank session variable to prevent SQL Injection
+    if (isset($_SESSION['active_bank'])) {
+        $allowed_banks = ['bca', 'bsi', 'maybank', 'cimb'];
+        if (!in_array($_SESSION['active_bank'], $allowed_banks)) {
+            unset($_SESSION['active_bank']);
+            redirect('dashboard.php');
+        }
     }
 }
 
